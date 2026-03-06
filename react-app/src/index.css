@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+.bg-black-alt {
+  background: #191919;
+}
+
+.text-black-alt {
+  color: #191919;
+}
+
+.border-black-alt {
+  border-color: #191919;
+}
+
+body {
+  @apply bg-black-alt font-sans leading-normal tracking-normal;
+}
