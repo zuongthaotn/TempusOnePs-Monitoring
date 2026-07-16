@@ -128,10 +128,10 @@ function Dashboard() {
   if (loadError) return <LoadingScreen error={loadError} />
 
   return (
-    <div className="app">
+    <div className="grid min-h-screen grid-cols-[236px_minmax(0,1fr)] bg-bg font-sans text-ink max-[900px]:grid-cols-1">
       <Sidebar />
 
-      <main>
+      <main className="min-w-0">
         <Topbar note={model.note} />
         <MarketDataSection
           candles={candles}

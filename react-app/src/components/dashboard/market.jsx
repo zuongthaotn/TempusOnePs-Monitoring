@@ -12,6 +12,12 @@ import {
   formatLargeNumber,
   formatStockPrice,
 } from '../../lib/dashboard.js'
+import { badge, chart, cn, dataSection, panel, panelBody, panelHeader, panelMeta, panelTitle, sectionLabel, sectionMeta, sectionTitle, trendText } from './tw.js'
+
+const statBox = 'grid min-w-0 gap-1 rounded-md border border-line bg-panel p-[9px]'
+const mutedTiny = 'text-[11px] text-muted'
+const chartState = 'grid h-full w-full place-content-center justify-items-center gap-1.5 rounded-md border border-dashed border-line bg-[#fbfcfa] text-center text-muted'
+const gridLine = 'stroke-[#e3e8e2] stroke-[1]'
 
 function SessionProgressPanel({ candles, now, nextRefreshInMs }) {
   const stats = useMemo(() => buildSessionBarStats(candles), [candles])
@@ -20,53 +26,53 @@ function SessionProgressPanel({ candles, now, nextRefreshInMs }) {
   const offset = circumference - (stats.percent / 100) * circumference
 
   return (
-    <aside className="session-panel" aria-label="Trading session progress">
-      <div className="clock-block">
-        <span>Local Time</span>
-        <strong>{formatClock(now)}</strong>
-        <small>{DERIVATIVES_SESSION.label}</small>
+    <aside className="grid min-h-0 content-start gap-3.5 rounded-[7px] border border-line bg-[#fbfcfa] p-3 max-[1100px]:grid-cols-[minmax(160px,0.9fr)_minmax(140px,0.8fr)_minmax(180px,1fr)] max-[1100px]:items-center max-[620px]:grid-cols-1" aria-label="Trading session progress">
+      <div className="grid gap-1">
+        <span className={mutedTiny}>Local Time</span>
+        <strong className="text-[28px] leading-none tabular-nums">{formatClock(now)}</strong>
+        <small className="text-xs text-muted">{DERIVATIVES_SESSION.label}</small>
       </div>
 
-      <div className="countdown-block">
-        <span>Next candle refresh</span>
-        <strong>{formatCountdown(nextRefreshInMs)}</strong>
-        <small>auto sync to 5m boundary</small>
+      <div className="grid gap-1 rounded-md border border-line bg-panel p-[9px]">
+        <span className={mutedTiny}>Next candle refresh</span>
+        <strong className="text-xl leading-none text-blue tabular-nums">{formatCountdown(nextRefreshInMs)}</strong>
+        <small className="text-xs text-muted">auto sync to 5m boundary</small>
       </div>
 
-      <div className="session-progress">
-        <svg viewBox="0 0 120 120" role="img" aria-label="Session bar progress">
-          <circle className="progress-track" cx="60" cy="60" r={radius} />
+      <div className="grid place-items-center">
+        <svg className="h-auto w-[min(150px,100%)] overflow-visible" viewBox="0 0 120 120" role="img" aria-label="Session bar progress">
+          <circle className="fill-none stroke-[#e7ebe6] stroke-[11]" cx="60" cy="60" r={radius} />
           <circle
-            className="progress-value"
+            className="origin-[60px_60px] -rotate-90 fill-none stroke-green stroke-[11] transition-[stroke-dashoffset] duration-200 [stroke-linecap:round]"
             cx="60"
             cy="60"
             r={radius}
             strokeDasharray={circumference}
             strokeDashoffset={offset}
           />
-          <text className="progress-text" x="60" y="56" textAnchor="middle">{stats.percent}%</text>
-          <text className="progress-subtext" x="60" y="74" textAnchor="middle">bars</text>
+          <text className="fill-ink text-2xl font-extrabold tabular-nums" x="60" y="56" textAnchor="middle">{stats.percent}%</text>
+          <text className="fill-muted text-[11px] uppercase" x="60" y="74" textAnchor="middle">bars</text>
         </svg>
       </div>
 
-      <div className="session-bars">
-        <div className="session-bar-line">
-          <span style={{ width: stats.percent + '%' }} />
+      <div className="grid gap-2">
+        <div className="h-[9px] overflow-hidden rounded-full bg-[#e7ebe6]">
+          <span className="block h-full rounded-[inherit] bg-green" style={{ width: stats.percent + '%' }} />
         </div>
-        <div className="session-bar-meta">
-          <strong>{stats.bars.toLocaleString()}</strong>
-          <span>/ {stats.totalBars.toLocaleString()} active bars</span>
+        <div className="flex items-baseline justify-between gap-2 tabular-nums">
+          <strong className="text-lg">{stats.bars.toLocaleString()}</strong>
+          <span className={mutedTiny}>/ {stats.totalBars.toLocaleString()} active bars</span>
         </div>
       </div>
 
-      <div className="session-meta-grid">
-        <div>
-          <span>Session</span>
-          <strong>{stats.key}</strong>
+      <div className="grid grid-cols-2 gap-2">
+        <div className={statBox}>
+          <span className={mutedTiny}>Session</span>
+          <strong className="[overflow-wrap:anywhere] text-xs tabular-nums">{stats.key}</strong>
         </div>
-        <div>
-          <span>Schedule</span>
-          <strong>09:00-14:45</strong>
+        <div className={statBox}>
+          <span className={mutedTiny}>Schedule</span>
+          <strong className="[overflow-wrap:anywhere] text-xs tabular-nums">09:00-14:45</strong>
         </div>
       </div>
     </aside>
@@ -81,31 +87,31 @@ function VolatilityRangePanel({ candles }) {
   const changePositive = stats.current.change >= 0
 
   return (
-    <aside className="volatility-panel" aria-label="Volatility range today">
-      <div className="volatility-heading">
-        <span>Volatility Range Today</span>
-        <strong>{stats.current.range.toFixed(1)}</strong>
+    <aside className="grid gap-2.5 rounded-[7px] border border-line bg-[#fbfcfa] p-3" aria-label="Volatility range today">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className={mutedTiny}>Volatility Range Today</span>
+        <strong className="text-[22px] tabular-nums">{stats.current.range.toFixed(1)}</strong>
       </div>
-      <svg className="range-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Range today versus average range">
-        <line className="range-track" x1="8" x2={width - 8} y1="30" y2="30" />
-        <line className="range-average" x1={width * 0.625} x2={width * 0.625} y1="16" y2="44" />
-        <circle className={changePositive ? 'range-marker up' : 'range-marker down'} cx={markerX} cy="30" r="7" />
-        <text x="8" y="54">0</text>
-        <text textAnchor="middle" x={width * 0.625} y="12">avg</text>
-        <text textAnchor="end" x={width - 8} y="54">160%</text>
+      <svg className="block h-[58px] w-full" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Range today versus average range">
+        <line className="stroke-[#e7ebe6] stroke-[9] [stroke-linecap:round]" x1="8" x2={width - 8} y1="30" y2="30" />
+        <line className="stroke-blue stroke-2 [stroke-dasharray:3_3]" x1={width * 0.625} x2={width * 0.625} y1="16" y2="44" />
+        <circle className={cn('stroke-white stroke-[3]', changePositive ? 'fill-green' : 'fill-red')} cx={markerX} cy="30" r="7" />
+        <text className="fill-muted text-[10px]" x="8" y="54">0</text>
+        <text className="fill-muted text-[10px]" textAnchor="middle" x={width * 0.625} y="12">avg</text>
+        <text className="fill-muted text-[10px]" textAnchor="end" x={width - 8} y="54">160%</text>
       </svg>
-      <div className="range-stats">
-        <div>
-          <span>vs avg</span>
-          <strong>{stats.rangePercent}%</strong>
+      <div className="grid grid-cols-3 gap-1.5">
+        <div className={statBox}>
+          <span className={mutedTiny}>vs avg</span>
+          <strong className="[overflow-wrap:anywhere] text-xs tabular-nums">{stats.rangePercent}%</strong>
         </div>
-        <div>
-          <span>Avg range</span>
-          <strong>{stats.averageRange.toFixed(1)}</strong>
+        <div className={statBox}>
+          <span className={mutedTiny}>Avg range</span>
+          <strong className="[overflow-wrap:anywhere] text-xs tabular-nums">{stats.averageRange.toFixed(1)}</strong>
         </div>
-        <div>
-          <span>Move</span>
-          <strong className={changePositive ? 'positive' : 'negative'}>{stats.current.change >= 0 ? '+' : ''}{stats.current.change.toFixed(1)}</strong>
+        <div className={statBox}>
+          <span className={mutedTiny}>Move</span>
+          <strong className={cn('[overflow-wrap:anywhere] text-xs tabular-nums', trendText(changePositive))}>{stats.current.change >= 0 ? '+' : ''}{stats.current.change.toFixed(1)}</strong>
         </div>
       </div>
     </aside>
@@ -122,9 +128,9 @@ function DChartCandlestick({ candles, error, isLoading }) {
 
   if (isLoading || error || visibleCandles.length === 0) {
     return (
-      <div className="chart-state">
-        <strong>{isLoading ? 'Loading candles' : error ? 'Unable to load candles' : 'No candle data'}</strong>
-        {error && <span>{error}</span>}
+      <div className={chartState}>
+        <strong className="text-[13px] text-ink">{isLoading ? 'Loading candles' : error ? 'Unable to load candles' : 'No candle data'}</strong>
+        {error && <span className="text-xs">{error}</span>}
       </div>
     )
   }
@@ -148,15 +154,15 @@ function DChartCandlestick({ candles, error, isLoading }) {
   const last = visibleCandles.at(-1)
 
   return (
-    <svg className="chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="VN30F1M candlestick chart">
+    <svg className={chart} viewBox={`0 0 ${width} ${height}`} role="img" aria-label="VN30F1M candlestick chart">
       {[0, 1, 2, 3, 4].map((line) => {
         const lineY = pad.top + ((priceBottom - pad.top) / 4) * line
-        return <line className="grid-line" key={line} x1={pad.left} x2={width - pad.right} y1={lineY} y2={lineY} />
+        return <line className={gridLine} key={line} x1={pad.left} x2={width - pad.right} y1={lineY} y2={lineY} />
       })}
-      <line className="grid-line" x1={pad.left} x2={width - pad.right} y1={priceBottom + 12} y2={priceBottom + 12} />
+      <line className={gridLine} x1={pad.left} x2={width - pad.right} y1={priceBottom + 12} y2={priceBottom + 12} />
       {visibleCandles.map((candle, index) => {
         const rising = candle.close >= candle.open
-        const color = rising ? 'var(--green)' : 'var(--red)'
+        const color = rising ? '#12805c' : '#c43d3d'
         const cx = x(index)
         const top = y(Math.max(candle.open, candle.close))
         const bottom = y(Math.min(candle.open, candle.close))
@@ -171,11 +177,11 @@ function DChartCandlestick({ candles, error, isLoading }) {
         )
       })}
       {[priceMin, priceMin + (priceMax - priceMin) / 2, priceMax].map((price, index) => (
-        <text key={index} textAnchor="end" x={width - 8} y={y(price) + 4}>{price.toFixed(1)}</text>
+        <text className="fill-muted text-xs" key={index} textAnchor="end" x={width - 8} y={y(price) + 4}>{price.toFixed(1)}</text>
       ))}
-      <text x={pad.left} y={height - 12}>{formatCandleTime(first.time)}</text>
-      <text textAnchor="end" x={width - pad.right} y={height - 12}>{formatCandleTime(last.time)}</text>
-      <text fill="var(--ink)" textAnchor="end" x={width - pad.right} y={Math.max(18, y(last.close) - 8)}>{last.close.toFixed(1)}</text>
+      <text className="fill-muted text-xs" x={pad.left} y={height - 12}>{formatCandleTime(first.time)}</text>
+      <text className="fill-muted text-xs" textAnchor="end" x={width - pad.right} y={height - 12}>{formatCandleTime(last.time)}</text>
+      <text className="fill-ink text-xs" textAnchor="end" x={width - pad.right} y={Math.max(18, y(last.close) - 8)}>{last.close.toFixed(1)}</text>
     </svg>
   )
 }
@@ -189,17 +195,17 @@ function Vn30HeatmapItem({ item, maxValue }) {
   const liquidity = Math.max(0.45, Math.min(1, item.value / Math.max(maxValue, 1)))
 
   return (
-    <article className={positive ? 'heatmap-item up' : negative ? 'heatmap-item down' : 'heatmap-item flat'} style={{ backgroundColor: `rgba(${color}, ${alpha})`, minHeight: 86 + liquidity * 54 }}>
-      <div className="heatmap-item-top">
-        <strong>{item.symbol}</strong>
-        <span>{formatStockPrice(item.price)}</span>
+    <article className={cn('grid content-between gap-3.5 overflow-hidden rounded-lg p-2.5 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.22),0_6px_14px_rgba(28,38,31,0.08)]', !positive && !negative && 'bg-panel2 text-ink')} style={{ backgroundColor: `rgba(${color}, ${alpha})`, minHeight: 86 + liquidity * 54 }}>
+      <div className="flex items-start justify-between gap-2">
+        <strong className="text-xl leading-none tracking-normal">{item.symbol}</strong>
+        <span className="text-[13px] font-extrabold tabular-nums">{formatStockPrice(item.price)}</span>
       </div>
-      <div className="heatmap-item-bottom">
-        <div>
+      <div className="grid gap-1 text-xs tabular-nums">
+        <div className="flex items-baseline gap-2 font-extrabold">
           <span>{formatStockPrice(item.change)}</span>
           <span>{fmtPct(item.changePercent)}</span>
         </div>
-        <small>KL {formatLargeNumber(item.volume)}</small>
+        <small className="whitespace-nowrap text-[11px] opacity-80">KL {formatLargeNumber(item.volume)}</small>
       </div>
     </article>
   )
@@ -209,31 +215,31 @@ export function Vn30MarketHeatmap({ stocks, loading, error }) {
   const model = useMemo(() => buildVn30MarketModel(stocks), [stocks])
 
   return (
-    <section className="data-section vn30-section" aria-labelledby="vn30-market-heading">
-      <div className="section-label">
-        <h2 id="vn30-market-heading">VN30 Market Heatmap</h2>
-        <span>{loading ? 'Loading SSI data' : error ? 'SSI data unavailable' : model.rows.length + ' symbols, refresh 60s'}</span>
+    <section className={cn(dataSection, 'pt-3.5')} aria-labelledby="vn30-market-heading">
+      <div className={sectionLabel}>
+        <h2 className={sectionTitle} id="vn30-market-heading">VN30 Market Heatmap</h2>
+        <span className={sectionMeta}>{loading ? 'Loading SSI data' : error ? 'SSI data unavailable' : model.rows.length + ' symbols, refresh 60s'}</span>
       </div>
-      <section className="panel">
-        <div className="panel-header">
+      <section className={panel}>
+        <div className={panelHeader}>
           <div>
-            <h3>VN30 Breadth and Liquidity</h3>
-            <span>Color shows price change; tile height follows traded value</span>
+            <h3 className={panelTitle}>VN30 Breadth and Liquidity</h3>
+            <span className={panelMeta}>Color shows price change; tile height follows traded value</span>
           </div>
-          <span className={model.weightedChange >= 0 ? 'pill green' : 'pill red'}>{fmtPct(model.weightedChange)}</span>
+          <span className={badge(model.weightedChange >= 0 ? 'green' : 'red')}>{fmtPct(model.weightedChange)}</span>
         </div>
-        <div className="panel-body">
-          {error ? <div className="chart-state"><strong>Unable to load VN30</strong><span>{error}</span></div> : null}
+        <div className="grid gap-3 p-3">
+          {error ? <div className={chartState}><strong className="text-[13px] text-ink">Unable to load VN30</strong><span className="text-xs">{error}</span></div> : null}
           {!error && (
             <>
-              <div className="market-breadth">
-                <div><span>Advancers</span><strong>{model.advancers}</strong></div>
-                <div><span>Decliners</span><strong>{model.decliners}</strong></div>
-                <div><span>Unchanged</span><strong>{model.unchanged}</strong></div>
-                <div><span>Total value</span><strong>{formatLargeNumber(model.totalValue)}</strong></div>
-                <div><span>Total volume</span><strong>{formatLargeNumber(model.totalVolume)}</strong></div>
+              <div className="grid grid-cols-[repeat(5,minmax(120px,1fr))] gap-2 max-[620px]:grid-cols-2">
+                <div className="grid min-w-0 gap-[5px] rounded-[7px] border border-line bg-[#fbfcfa] p-2.5"><span className={mutedTiny}>Advancers</span><strong className="text-lg leading-none tabular-nums">{model.advancers}</strong></div>
+                <div className="grid min-w-0 gap-[5px] rounded-[7px] border border-line bg-[#fbfcfa] p-2.5"><span className={mutedTiny}>Decliners</span><strong className="text-lg leading-none tabular-nums">{model.decliners}</strong></div>
+                <div className="grid min-w-0 gap-[5px] rounded-[7px] border border-line bg-[#fbfcfa] p-2.5"><span className={mutedTiny}>Unchanged</span><strong className="text-lg leading-none tabular-nums">{model.unchanged}</strong></div>
+                <div className="grid min-w-0 gap-[5px] rounded-[7px] border border-line bg-[#fbfcfa] p-2.5"><span className={mutedTiny}>Total value</span><strong className="text-lg leading-none tabular-nums">{formatLargeNumber(model.totalValue)}</strong></div>
+                <div className="grid min-w-0 gap-[5px] rounded-[7px] border border-line bg-[#fbfcfa] p-2.5"><span className={mutedTiny}>Total volume</span><strong className="text-lg leading-none tabular-nums">{formatLargeNumber(model.totalVolume)}</strong></div>
               </div>
-              <div className="vn30-heatmap">
+              <div className="grid items-stretch gap-2 [grid-template-columns:repeat(auto-fit,minmax(104px,1fr))] max-[620px]:[grid-template-columns:repeat(auto-fit,minmax(92px,1fr))]">
                 {model.rows.map((item) => <Vn30HeatmapItem item={item} key={item.symbol} maxValue={model.maxValue} />)}
               </div>
             </>
@@ -255,44 +261,44 @@ export function MarketDataSection({
   vn30TapeRows,
 }) {
   return (
-    <section className="data-section market-data-section" aria-labelledby="market-data-heading">
-      <div className="section-label">
-        <h2 id="market-data-heading">Market Data</h2>
-        <span>{vn30Loading ? 'Loading VN30 tape' : vn30Error ? 'VN30 tape unavailable' : vn30TapeRows.length + ' VN30 symbols'}</span>
+    <section className={dataSection} aria-labelledby="market-data-heading">
+      <div className={sectionLabel}>
+        <h2 className={sectionTitle} id="market-data-heading">Market Data</h2>
+        <span className={sectionMeta}>{vn30Loading ? 'Loading VN30 tape' : vn30Error ? 'VN30 tape unavailable' : vn30TapeRows.length + ' VN30 symbols'}</span>
       </div>
-      <div className="ticker" aria-label="VN30 market tape">
-        <div className="ticker-track">
+      <div className="flex min-h-[42px] items-center overflow-hidden rounded-lg border border-line bg-white" aria-label="VN30 market tape">
+        <div className="flex w-max min-w-max shrink-0 gap-4 whitespace-nowrap px-4 [animation:ticker_180s_linear_infinite]">
           {vn30TapeRows.length ? [...vn30TapeRows, ...vn30TapeRows].map((item, index) => (
-            <span className="ticker-item" key={`${item.symbol}-${index}`}>
-              <b>{item.symbol}</b>
+            <span className="inline-flex items-center gap-[9px] text-[15px]" key={`${item.symbol}-${index}`}>
+              <b className="text-sm">{item.symbol}</b>
               <span>{formatStockPrice(item.price)}</span>
-              <span className={`delta ${item.changePercent >= 0 ? 'up' : 'down'}`}>{formatStockPrice(item.change)} / {fmtPct(item.changePercent)}</span>
+              <span className={badge(item.changePercent >= 0 ? 'green' : 'red')}>{formatStockPrice(item.change)} / {fmtPct(item.changePercent)}</span>
               <span>KL {formatLargeNumber(item.volume)}</span>
             </span>
           )) : (
-            <span className="ticker-item">
-              <b>VN30</b>
+            <span className="inline-flex items-center gap-[9px] text-[15px]">
+              <b className="text-sm">VN30</b>
               <span>{vn30Loading ? 'Loading SSI data' : vn30Error || 'No symbols'}</span>
             </span>
           )}
         </div>
       </div>
 
-      <section className="panel market-chart-panel">
-        <div className="panel-header">
+      <section className={panel}>
+        <div className={panelHeader}>
           <div>
-            <h3>{CANDLESTICK_SOURCE.symbol} Candlestick</h3>
-            <span>{CANDLESTICK_SOURCE.resolution}-minute OHLCV, latest {CANDLESTICK_SOURCE.lookbackDays} days</span>
+            <h3 className={panelTitle}>{CANDLESTICK_SOURCE.symbol} Candlestick</h3>
+            <span className={panelMeta}>{CANDLESTICK_SOURCE.resolution}-minute OHLCV, latest {CANDLESTICK_SOURCE.lookbackDays} days</span>
           </div>
-          <span className="pill blue">{candles.length.toLocaleString()} bars</span>
+          <span className={badge('blue')}>{candles.length.toLocaleString()} bars</span>
         </div>
-        <div className="panel-body">
-          <div className="market-chart-grid">
-            <div className="market-side-stack">
+        <div className={panelBody}>
+          <div className="grid items-stretch gap-3 [grid-template-columns:240px_minmax(0,1fr)] max-[1100px]:grid-cols-1">
+            <div className="grid min-h-full content-stretch gap-3 max-[1100px]:grid-cols-2 max-[620px]:grid-cols-1">
               <SessionProgressPanel candles={candles} nextRefreshInMs={nextCandleRefreshInMs} now={clock} />
               <VolatilityRangePanel candles={candles} />
             </div>
-            <div className="chart-wrap candlestick-wrap">
+            <div className="h-[50vh] min-h-[320px] max-h-[520px] max-[620px]:min-h-[280px]">
               <DChartCandlestick candles={candles} error={candleError} isLoading={candlesLoading} />
             </div>
           </div>
