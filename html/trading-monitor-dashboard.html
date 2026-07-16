@@ -1,0 +1,1577 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Day Trading Monitor</title>
+  <style>
+    :root {
+      --bg: #f6f7f4;
+      --panel: #ffffff;
+      --panel-2: #eef2ee;
+      --ink: #17211b;
+      --muted: #68736b;
+      --line: #d9dfd8;
+      --green: #12805c;
+      --green-soft: #dff4ec;
+      --red: #c43d3d;
+      --red-soft: #fae5e2;
+      --amber: #a96908;
+      --amber-soft: #fff1cf;
+      --blue: #2563a9;
+      --blue-soft: #e5eefb;
+      --violet: #6f54b5;
+      --shadow: 0 10px 24px rgba(28, 38, 31, 0.08);
+      --radius: 8px;
+      color-scheme: light;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      letter-spacing: 0;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 236px minmax(0, 1fr);
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 18px 14px;
+      background: #111a15;
+      color: #f5f7f3;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 8px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 7px;
+      background: conic-gradient(from 210deg, #1aa37a, #e0a32b, #3f73c8, #1aa37a);
+      display: grid;
+      place-items: center;
+      color: white;
+      font-weight: 800;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.15;
+    }
+
+    .brand span {
+      color: rgba(245, 247, 243, 0.65);
+      font-size: 12px;
+    }
+
+    .nav {
+      display: grid;
+      gap: 4px;
+    }
+
+    .nav a {
+      color: rgba(245, 247, 243, 0.78);
+      text-decoration: none;
+      padding: 10px 11px;
+      border-radius: 7px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .nav a.active,
+    .nav a:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+    }
+
+    .side-block {
+      margin-top: auto;
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: var(--radius);
+    }
+
+    .side-block strong {
+      display: block;
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+
+    .side-block p {
+      margin: 0;
+      color: rgba(245, 247, 243, 0.68);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    main {
+      min-width: 0;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      min-height: 68px;
+      padding: 14px 22px;
+      background: rgba(246, 247, 244, 0.92);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .title {
+      min-width: 0;
+    }
+
+    .title h2 {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1.18;
+    }
+
+    .title p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .control,
+    .icon-button {
+      height: 36px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      border-radius: 7px;
+      color: var(--ink);
+    }
+
+    .control {
+      padding: 0 10px;
+      min-width: 132px;
+    }
+
+    .icon-button {
+      width: 36px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .icon-button svg {
+      width: 17px;
+      height: 17px;
+      stroke: currentColor;
+      stroke-width: 2;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .content {
+      padding: 22px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .ticker {
+      min-height: 44px;
+      overflow: hidden;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      background: #fff;
+      display: flex;
+      align-items: center;
+    }
+
+    .ticker-track {
+      display: flex;
+      gap: 16px;
+      white-space: nowrap;
+      animation: slide 36s linear infinite;
+      padding: 0 16px;
+    }
+
+    @keyframes slide {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+
+    .ticker-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+    }
+
+    .ticker-item b {
+      font-size: 12px;
+    }
+
+    .grid {
+      display: grid;
+      gap: 14px;
+    }
+
+    .kpis {
+      grid-template-columns: repeat(6, minmax(150px, 1fr));
+    }
+
+    .layout {
+      grid-template-columns: minmax(0, 1.55fr) minmax(360px, 0.85fr);
+      align-items: start;
+    }
+
+    .two-col {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .three-col {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .panel,
+    .metric {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .metric {
+      min-height: 112px;
+      padding: 14px;
+      display: grid;
+      align-content: space-between;
+      gap: 10px;
+    }
+
+    .metric label {
+      color: var(--muted);
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .metric strong {
+      font-size: 24px;
+      line-height: 1;
+    }
+
+    .delta,
+    .pill,
+    .status {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 7px;
+    }
+
+    .delta.up,
+    .pill.green,
+    .status.good {
+      color: var(--green);
+      background: var(--green-soft);
+    }
+
+    .delta.down,
+    .pill.red,
+    .status.bad {
+      color: var(--red);
+      background: var(--red-soft);
+    }
+
+    .pill.amber,
+    .status.warn {
+      color: var(--amber);
+      background: var(--amber-soft);
+    }
+
+    .pill.blue {
+      color: var(--blue);
+      background: var(--blue-soft);
+    }
+
+    .micro-bars {
+      height: 28px;
+      display: flex;
+      align-items: end;
+      gap: 3px;
+    }
+
+    .micro-bars span {
+      flex: 1;
+      min-width: 3px;
+      border-radius: 2px 2px 0 0;
+      background: #cfd8d0;
+    }
+
+    .micro-bars span.positive {
+      background: var(--green);
+    }
+
+    .micro-bars span.negative {
+      background: var(--red);
+    }
+
+    .panel {
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      min-height: 52px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .panel-header h3 {
+      margin: 0;
+      font-size: 14px;
+    }
+
+    .panel-header span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .panel-body {
+      padding: 16px;
+    }
+
+    .chart-wrap {
+      height: 336px;
+      min-height: 260px;
+      position: relative;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .segmented {
+      display: inline-flex;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--panel-2);
+      gap: 2px;
+    }
+
+    .segmented button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 5px;
+      height: 27px;
+      padding: 0 9px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .segmented button.active {
+      background: var(--panel);
+      color: var(--ink);
+      box-shadow: 0 1px 4px rgba(20, 28, 22, 0.1);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th,
+    td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: #fbfcfa;
+    }
+
+    td.num,
+    th.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    .symbol {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 99px;
+      background: var(--blue);
+    }
+
+    .dot.green { background: var(--green); }
+    .dot.red { background: var(--red); }
+    .dot.amber { background: var(--amber); }
+    .dot.violet { background: var(--violet); }
+
+    .stack {
+      display: grid;
+      gap: 14px;
+    }
+
+    .risk-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .risk-row {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr) 54px;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+    }
+
+    .bar {
+      height: 9px;
+      border-radius: 99px;
+      background: #e7ebe6;
+      overflow: hidden;
+    }
+
+    .bar span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--green);
+    }
+
+    .bar span.warn {
+      background: var(--amber);
+    }
+
+    .bar span.bad {
+      background: var(--red);
+    }
+
+    .heatmap {
+      display: grid;
+      grid-template-columns: 78px repeat(7, minmax(44px, 1fr));
+      gap: 6px;
+      align-items: stretch;
+      font-size: 11px;
+    }
+
+    .heatmap div {
+      min-height: 34px;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      background: #eef2ee;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .heatmap .head,
+    .heatmap .time {
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .heatmap .gain1 { background: #dff4ec; color: #0b6548; }
+    .heatmap .gain2 { background: #98dfc4; color: #0a4d37; }
+    .heatmap .gain3 { background: #39aa7f; color: #fff; }
+    .heatmap .loss1 { background: #fae5e2; color: #9f2828; }
+    .heatmap .loss2 { background: #ee9b92; color: #761b1b; }
+    .heatmap .loss3 { background: #c43d3d; color: #fff; }
+
+    .feed {
+      display: grid;
+      gap: 12px;
+    }
+
+    .feed-item {
+      display: grid;
+      grid-template-columns: 58px minmax(0, 1fr);
+      gap: 10px;
+      align-items: start;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .feed-item:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .feed-time {
+      color: var(--muted);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .feed-item strong {
+      display: block;
+      font-size: 12px;
+      margin-bottom: 3px;
+    }
+
+    .feed-item p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .orders {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .order-tile {
+      padding: 12px;
+      border-right: 1px solid var(--line);
+      background: #fbfcfa;
+    }
+
+    .order-tile:last-child {
+      border-right: 0;
+    }
+
+    .order-tile label {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      margin-bottom: 6px;
+    }
+
+    .order-tile strong {
+      font-size: 18px;
+    }
+
+    .footer-note {
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+      padding-bottom: 8px;
+    }
+
+    @media (max-width: 1280px) {
+      .kpis {
+        grid-template-columns: repeat(3, minmax(160px, 1fr));
+      }
+
+      .layout,
+      .three-col {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        position: static;
+        height: auto;
+        flex-direction: row;
+        align-items: center;
+        overflow-x: auto;
+      }
+
+      .brand {
+        border-bottom: 0;
+        padding-bottom: 8px;
+      }
+
+      .nav {
+        display: flex;
+        min-width: max-content;
+      }
+
+      .side-block {
+        display: none;
+      }
+
+      .topbar {
+        position: static;
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .controls {
+        justify-content: flex-start;
+      }
+
+      .two-col,
+      .kpis {
+        grid-template-columns: 1fr;
+      }
+
+      .orders {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .order-tile:nth-child(2) {
+        border-right: 0;
+      }
+
+      .order-tile:nth-child(-n + 2) {
+        border-bottom: 1px solid var(--line);
+      }
+    }
+
+    @media (max-width: 620px) {
+      .content,
+      .topbar {
+        padding-left: 14px;
+        padding-right: 14px;
+      }
+
+      .control {
+        min-width: 100%;
+      }
+
+      .chart-wrap {
+        height: 280px;
+      }
+
+      .heatmap {
+        grid-template-columns: 58px repeat(7, minmax(38px, 1fr));
+        gap: 4px;
+      }
+
+      .heatmap div {
+        min-height: 30px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="mark">TM</div>
+        <div>
+          <h1>Trading Monitor</h1>
+          <span>Day trading desk</span>
+        </div>
+      </div>
+      <nav class="nav" aria-label="Dashboard navigation">
+        <a class="active" href="#overview">Overview <span>01</span></a>
+        <a href="#positions">Positions <span>02</span></a>
+        <a href="#risk">Risk <span>03</span></a>
+        <a href="#reports">Reports <span>04</span></a>
+        <a href="#journal">Journal <span>05</span></a>
+      </nav>
+      <div class="side-block">
+        <strong>Mock environment</strong>
+        <p>All numbers are seeded sample data for interface review and local prototyping.</p>
+      </div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div class="title">
+          <h2>Intraday Command Center</h2>
+          <p id="dataSourceNote">Loading result.json for backtest reports...</p>
+        </div>
+        <div class="controls">
+          <select class="control" aria-label="Account">
+            <option>Account: Prop A</option>
+            <option>Account: Sim Desk</option>
+            <option>Account: Personal</option>
+          </select>
+          <select class="control" aria-label="Trading session">
+            <option>Session: Today</option>
+            <option>Session: This week</option>
+            <option>Session: Month to date</option>
+          </select>
+          <button class="icon-button" title="Refresh dashboard" aria-label="Refresh dashboard">
+            <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          </button>
+          <button class="icon-button" title="Export report" aria-label="Export report">
+            <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="ticker" aria-label="Market tape">
+        <div class="ticker-track" id="tickerTrack"></div>
+      </div>
+
+      <section class="content" id="overview">
+        <div class="grid kpis" id="kpiGrid"></div>
+
+        <div class="grid layout">
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h3>Equity Curve and Drawdown</h3>
+                <span>Realized plus open P/L by minute</span>
+              </div>
+              <div class="segmented" aria-label="Equity time range">
+                <button class="active">1D</button>
+                <button>5D</button>
+                <button>1M</button>
+              </div>
+            </div>
+            <div class="panel-body">
+              <div class="chart-wrap">
+                <canvas id="equityChart"></canvas>
+              </div>
+            </div>
+          </section>
+
+          <div class="stack">
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <h3>Risk Limits</h3>
+                  <span>Live guardrails</span>
+                </div>
+                <span class="status warn">1 warning</span>
+              </div>
+              <div class="panel-body">
+                <div class="risk-list" id="riskList"></div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <h3>Execution Quality</h3>
+                  <span>Fill and slippage report</span>
+                </div>
+              </div>
+              <div class="panel-body">
+                <div class="orders" id="orderStats"></div>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <section class="panel">
+          <div class="panel-header">
+            <div>
+              <h3>NVDA Intraday Candlestick</h3>
+              <span>5-minute OHLC, volume, VWAP, entry, stop, and target</span>
+            </div>
+            <div class="segmented" aria-label="Candlestick symbol">
+              <button class="active">NVDA</button>
+              <button>AMD</button>
+              <button>TSLA</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="chart-wrap">
+              <canvas id="candleChart"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <div class="grid two-col" id="positions">
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h3>Open Positions</h3>
+                <span>Net exposure and active stops</span>
+              </div>
+              <span class="pill blue">8 symbols</span>
+            </div>
+            <div class="table-scroll">
+              <table id="positionsTable"></table>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h3>Watchlist Momentum</h3>
+                <span>Relative volume, range, and setup state</span>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table id="watchlistTable"></table>
+            </div>
+          </section>
+        </div>
+
+        <div class="grid three-col" id="risk">
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h3>Sector Exposure</h3>
+                <span>Gross dollars by theme</span>
+              </div>
+            </div>
+            <div class="panel-body">
+              <div class="chart-wrap" style="height:260px">
+                <canvas id="sectorChart"></canvas>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h3>Strategy P/L</h3>
+                <span>Report by playbook</span>
+              </div>
+            </div>
+            <div class="panel-body">
+              <div class="chart-wrap" style="height:260px">
+                <canvas id="strategyChart"></canvas>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h3>Alert Feed</h3>
+                <span>Rules, events, and market structure</span>
+              </div>
+            </div>
+            <div class="panel-body">
+              <div class="feed" id="alertFeed"></div>
+            </div>
+          </section>
+        </div>
+
+        <section class="panel" id="reports">
+          <div class="panel-header">
+            <div>
+              <h3>Session Heatmap</h3>
+              <span>Performance by time window and weekday</span>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="heatmap" id="heatmap"></div>
+          </div>
+        </section>
+
+        <div class="grid two-col">
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h3>Trade Blotter</h3>
+                <span>Latest executions and realized outcomes</span>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table id="tradesTable"></table>
+            </div>
+          </section>
+
+          <section class="panel" id="journal">
+            <div class="panel-header">
+              <div>
+                <h3>Post Trade Journal</h3>
+                <span>Compliance and behavior tags</span>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table id="journalTable"></table>
+            </div>
+          </section>
+        </div>
+
+        <p class="footer-note">Single-file dashboard prototype with embedded mock data. No external libraries required.</p>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const data = {
+      tape: [
+        ["SPY", 641.18, 0.42], ["QQQ", 589.44, 0.74], ["IWM", 229.08, -0.21],
+        ["NVDA", 176.21, 1.32], ["TSLA", 318.85, -0.88], ["AAPL", 229.51, 0.18],
+        ["AMD", 164.22, 2.04], ["META", 704.10, -0.31], ["ES", 6812.25, 0.36],
+        ["NQ", 24991.75, 0.58]
+      ],
+      kpis: [
+        { label: "Net P/L", value: "$8,420", delta: "+2.8R", trend: "up", bars: [9, 14, 8, 18, 23, 20, 27, 31, 36, 30] },
+        { label: "Realized P/L", value: "$6,950", delta: "+18 trades", trend: "up", bars: [6, 10, 14, 11, 18, 22, 19, 24, 29, 31] },
+        { label: "Open P/L", value: "$1,470", delta: "+0.5R", trend: "up", bars: [4, 7, 12, 9, 15, 18, 16, 21, 24, 20] },
+        { label: "Max Drawdown", value: "-$1,260", delta: "-0.42R", trend: "down", bars: [5, 11, 8, 16, 12, 10, 6, 8, 5, 4] },
+        { label: "Win Rate", value: "61.9%", delta: "+7.1%", trend: "up", bars: [16, 15, 19, 18, 22, 25, 23, 28, 30, 34] },
+        { label: "Risk Used", value: "42%", delta: "Within limit", trend: "up", bars: [7, 12, 15, 18, 21, 17, 20, 18, 16, 14] }
+      ],
+      equity: [0, 220, -180, 440, 980, 780, 1220, 1880, 1740, 2390, 2150, 3060, 3520, 3310, 3880, 4510, 4290, 5020, 5580, 6210, 6030, 6760, 7420, 8110, 8420],
+      candles: [
+        ["09:30", 172.40, 173.35, 171.92, 172.85, 1820000], ["09:35", 172.86, 174.20, 172.58, 173.94, 1460000],
+        ["09:40", 173.95, 174.78, 173.22, 174.42, 1390000], ["09:45", 174.40, 174.65, 173.60, 173.82, 1180000],
+        ["09:50", 173.84, 175.10, 173.70, 174.96, 1240000], ["09:55", 174.98, 175.42, 174.38, 175.20, 1080000],
+        ["10:00", 175.18, 176.08, 174.92, 175.86, 1320000], ["10:05", 175.84, 176.34, 175.28, 175.52, 990000],
+        ["10:10", 175.54, 176.70, 175.41, 176.44, 1210000], ["10:15", 176.42, 176.86, 175.88, 176.02, 940000],
+        ["10:20", 176.04, 176.95, 175.90, 176.72, 1010000], ["10:25", 176.70, 177.32, 176.48, 177.08, 1120000],
+        ["10:30", 177.06, 177.18, 176.20, 176.44, 890000], ["10:35", 176.45, 176.76, 175.82, 176.10, 830000],
+        ["10:40", 176.08, 176.62, 175.72, 176.48, 780000], ["10:45", 176.50, 177.40, 176.32, 177.24, 970000],
+        ["10:50", 177.22, 178.04, 177.02, 177.86, 1160000], ["10:55", 177.84, 178.30, 177.38, 177.62, 880000],
+        ["11:00", 177.60, 178.88, 177.54, 178.46, 1420000], ["11:05", 178.44, 179.22, 178.12, 178.98, 1510000],
+        ["11:10", 178.96, 179.36, 178.40, 178.72, 930000], ["11:15", 178.70, 179.05, 178.08, 178.30, 870000],
+        ["11:20", 178.28, 178.92, 178.02, 178.76, 760000], ["11:25", 178.78, 179.60, 178.68, 179.34, 1040000]
+      ],
+      risk: [
+        ["Daily loss", 24, "good"], ["Single trade", 31, "good"], ["Sector gross", 67, "warn"],
+        ["Open heat", 42, "good"], ["Margin use", 58, "good"], ["Rule breaks", 8, "bad"]
+      ],
+      orderStats: [
+        ["Filled", "142"], ["Avg Slip", "$0.018"], ["Cancel Rate", "22%"], ["Partial", "9"]
+      ],
+      positions: [
+        ["NVDA", "Long", 400, 176.21, 172.80, 1840, "Trail"], ["AMD", "Long", 900, 164.22, 160.40, 2169, "Target 2"],
+        ["TSLA", "Short", 350, 318.85, 326.10, 1190, "VWAP fail"], ["AAPL", "Long", 600, 229.51, 226.90, 768, "Opening drive"],
+        ["META", "Short", 120, 704.10, 711.50, 512, "Supply zone"], ["PLTR", "Long", 1000, 141.84, 138.20, 980, "Breakout"],
+        ["SMCI", "Long", 160, 55.34, 53.10, -118, "Reduced"], ["COIN", "Short", 220, 391.20, 398.40, -412, "Stop tight"]
+      ],
+      watchlist: [
+        ["AVGO", "Bull flag", "3.2x", "+1.8%", "Ready"], ["MSTR", "Opening range", "4.8x", "-0.4%", "Wait"],
+        ["HOOD", "VWAP reclaim", "2.1x", "+2.6%", "Ready"], ["CRWD", "Gap fade", "2.7x", "-1.2%", "Active"],
+        ["NFLX", "Inside day", "1.4x", "+0.3%", "Monitor"], ["PANW", "Trend day", "2.9x", "+1.5%", "Ready"]
+      ],
+      sectors: [
+        ["AI chips", 42], ["Mega cap", 21], ["Crypto beta", 12], ["Cyber", 9], ["EV", 8], ["Cash", 8]
+      ],
+      strategies: [
+        ["Opening drive", 2320], ["VWAP reclaim", 1840], ["Gap fade", 920], ["Breakout", 2760], ["Reversal", -610], ["Scalp", 1190]
+      ],
+      alerts: [
+        ["10:02", "NVDA volume expansion", "RVOL crossed 3.5x while price held above opening range."],
+        ["10:17", "Sector concentration", "AI chips exposure reached 67% of configured limit."],
+        ["10:48", "AAPL target hit", "First target filled; stop moved to breakeven."],
+        ["11:09", "Rule reminder", "No new trades within five minutes of CPI speaker headline."],
+        ["11:26", "TSLA short trigger", "VWAP rejection confirmed with declining cumulative delta."]
+      ],
+      heatmapRows: ["09:30", "10:00", "10:30", "11:00", "11:30", "12:00"],
+      heatmapDays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Avg", "Best"],
+      heatmap: [
+        [2, -1, 3, 2, -2, 1, 3], [1, 2, 3, -1, 1, 2, 3], [-2, 1, 2, 3, 2, 1, 3],
+        [1, -1, 2, 1, 3, 1, 2], [-1, -2, 1, 2, 1, 0, 2], [0, 1, -1, 1, 2, 0, 2]
+      ],
+      trades: [
+        ["11:31:08", "AMD", "Buy", 300, 164.10, "+$420", "Add"], ["11:26:42", "TSLA", "Sell", 150, 319.20, "+$615", "Entry"],
+        ["11:14:19", "AAPL", "Sell", 300, 229.92, "+$342", "Trim"], ["10:58:55", "NVDA", "Buy", 100, 175.44, "+$218", "Add"],
+        ["10:41:03", "COIN", "Sell", 120, 390.80, "-$212", "Entry"], ["10:22:38", "PLTR", "Buy", 500, 140.86, "+$480", "Entry"],
+        ["10:07:11", "META", "Sell", 80, 705.30, "+$368", "Entry"], ["09:46:24", "SMCI", "Buy", 160, 56.08, "-$118", "Entry"]
+      ],
+      journal: [
+        ["Opening drive", "A", "Followed plan", "$2,320", "Scale earlier near extension"],
+        ["Breakout", "B+", "Good patience", "$2,760", "Avoid late third add"],
+        ["Reversal", "C", "Early entry", "-$610", "Require second confirmation"],
+        ["Gap fade", "A-", "Clean risk", "$920", "Hold core longer"],
+        ["Scalp", "B", "Overtraded", "$1,190", "Reduce size after 11:30"]
+      ]
+    };
+
+    const money = value => `${value < 0 ? "-" : ""}$${Math.abs(value).toLocaleString()}`;
+    const pct = value => `${value > 0 ? "+" : ""}${value.toFixed(2)}%`;
+
+    function renderTicker() {
+      const items = [...data.tape, ...data.tape].map(([sym, price, change]) => `
+        <span class="ticker-item">
+          <b>${sym}</b>
+          <span>${price.toFixed(2)}</span>
+          <span class="${change >= 0 ? "delta up" : "delta down"}">${pct(change)}</span>
+        </span>
+      `).join("");
+      document.getElementById("tickerTrack").innerHTML = items;
+    }
+
+    function renderKpis() {
+      document.getElementById("kpiGrid").innerHTML = data.kpis.map(kpi => `
+        <article class="metric">
+          <label>${kpi.label}<span class="delta ${kpi.trend === "up" ? "up" : "down"}">${kpi.delta}</span></label>
+          <strong>${kpi.value}</strong>
+          <div class="micro-bars">
+            ${kpi.bars.map((height, index) => `<span class="${kpi.trend === "up" ? "positive" : "negative"}" style="height:${height}px; opacity:${0.45 + index / 18}"></span>`).join("")}
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function renderRisk() {
+      document.getElementById("riskList").innerHTML = data.risk.map(([label, value, state]) => `
+        <div class="risk-row">
+          <strong>${label}</strong>
+          <div class="bar"><span class="${state === "warn" ? "warn" : state === "bad" ? "bad" : ""}" style="width:${value}%"></span></div>
+          <span class="status ${state}">${value}%</span>
+        </div>
+      `).join("");
+    }
+
+    function renderOrderStats() {
+      document.getElementById("orderStats").innerHTML = data.orderStats.map(([label, value]) => `
+        <div class="order-tile"><label>${label}</label><strong>${value}</strong></div>
+      `).join("");
+    }
+
+    function makeTable(id, headers, rows, formatter) {
+      const head = `<thead><tr>${headers.map(h => `<th class="${h.num ? "num" : ""}">${h.label}</th>`).join("")}</tr></thead>`;
+      const body = `<tbody>${rows.map(row => `<tr>${formatter(row)}</tr>`).join("")}</tbody>`;
+      document.getElementById(id).innerHTML = head + body;
+    }
+
+    function renderTables() {
+      makeTable("positionsTable", [
+        { label: "Symbol" }, { label: "Side" }, { label: "Qty", num: true }, { label: "Last", num: true },
+        { label: "Stop", num: true }, { label: "Open P/L", num: true }, { label: "Plan" }
+      ], data.positions, row => {
+        const [sym, side, qty, last, stop, pnl, plan] = row;
+        return `
+          <td><span class="symbol"><i class="dot ${pnl >= 0 ? "green" : "red"}"></i>${sym}</span></td>
+          <td><span class="pill ${side === "Long" ? "green" : "red"}">${side}</span></td>
+          <td class="num">${qty.toLocaleString()}</td>
+          <td class="num">${last.toFixed(2)}</td>
+          <td class="num">${stop.toFixed(2)}</td>
+          <td class="num" style="color:${pnl >= 0 ? "var(--green)" : "var(--red)"}">${money(pnl)}</td>
+          <td>${plan}</td>
+        `;
+      });
+
+      makeTable("watchlistTable", [
+        { label: "Symbol" }, { label: "Setup" }, { label: "RVOL", num: true }, { label: "Move", num: true }, { label: "State" }
+      ], data.watchlist, row => {
+        const [sym, setup, rvol, move, state] = row;
+        const ready = state === "Ready" || state === "Active";
+        return `
+          <td><span class="symbol"><i class="dot ${ready ? "green" : "amber"}"></i>${sym}</span></td>
+          <td>${setup}</td>
+          <td class="num">${rvol}</td>
+          <td class="num" style="color:${move.startsWith("+") ? "var(--green)" : "var(--red)"}">${move}</td>
+          <td><span class="pill ${ready ? "green" : "amber"}">${state}</span></td>
+        `;
+      });
+
+      makeTable("tradesTable", [
+        { label: "Time" }, { label: "Symbol" }, { label: "Action" }, { label: "Qty", num: true },
+        { label: "Price", num: true }, { label: "P/L", num: true }, { label: "Type" }
+      ], data.trades, row => {
+        const [time, sym, action, qty, price, pnl, type] = row;
+        return `
+          <td>${time}</td>
+          <td><strong>${sym}</strong></td>
+          <td><span class="pill ${action === "Buy" ? "green" : "red"}">${action}</span></td>
+          <td class="num">${qty}</td>
+          <td class="num">${price.toFixed(2)}</td>
+          <td class="num" style="color:${pnl.startsWith("+") ? "var(--green)" : "var(--red)"}">${pnl}</td>
+          <td>${type}</td>
+        `;
+      });
+
+      makeTable("journalTable", [
+        { label: "Playbook" }, { label: "Grade" }, { label: "Tag" }, { label: "P/L", num: true }, { label: "Adjustment" }
+      ], data.journal, row => {
+        const [book, grade, tag, pnl, adjust] = row;
+        return `
+          <td><strong>${book}</strong></td>
+          <td><span class="pill blue">${grade}</span></td>
+          <td>${tag}</td>
+          <td class="num" style="color:${pnl.startsWith("-") ? "var(--red)" : "var(--green)"}">${pnl}</td>
+          <td>${adjust}</td>
+        `;
+      });
+    }
+
+    function renderFeed() {
+      document.getElementById("alertFeed").innerHTML = data.alerts.map(([time, title, text]) => `
+        <div class="feed-item">
+          <div class="feed-time">${time}</div>
+          <div><strong>${title}</strong><p>${text}</p></div>
+        </div>
+      `).join("");
+    }
+
+    function renderHeatmap() {
+      const heads = `<div></div>${data.heatmapDays.map(d => `<div class="head">${d}</div>`).join("")}`;
+      const rows = data.heatmap.map((row, i) => `
+        <div class="time">${data.heatmapRows[i]}</div>
+        ${row.map(value => {
+          const cls = value > 0 ? `gain${value}` : value < 0 ? `loss${Math.abs(value)}` : "";
+          return `<div class="${cls}">${value === 0 ? "0.0R" : `${value > 0 ? "+" : ""}${(value / 10).toFixed(1)}R`}</div>`;
+        }).join("")}
+      `).join("");
+      document.getElementById("heatmap").innerHTML = heads + rows;
+    }
+
+    function setupCanvas(canvas) {
+      const dpr = Math.max(window.devicePixelRatio || 1, 1);
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.floor(rect.width * dpr);
+      canvas.height = Math.floor(rect.height * dpr);
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, width: rect.width, height: rect.height };
+    }
+
+    function drawGrid(ctx, width, height, pad) {
+      ctx.strokeStyle = "#e3e8e2";
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = pad + ((height - pad * 2) / 4) * i;
+        ctx.beginPath();
+        ctx.moveTo(pad, y);
+        ctx.lineTo(width - pad, y);
+        ctx.stroke();
+      }
+    }
+
+    function drawEquity() {
+      const canvas = document.getElementById("equityChart");
+      const { ctx, width, height } = setupCanvas(canvas);
+      const pad = 34;
+      const values = data.equity;
+      const rawMin = Math.min(...values);
+      const rawMax = Math.max(...values);
+      const range = rawMax - rawMin || 1;
+      const min = rawMin - range * 0.08;
+      const max = rawMax + range * 0.08;
+      const x = i => pad + (i / Math.max(values.length - 1, 1)) * (width - pad * 2);
+      const y = v => height - pad - ((v - min) / (max - min)) * (height - pad * 2);
+
+      ctx.clearRect(0, 0, width, height);
+      drawGrid(ctx, width, height, pad);
+
+      const gradient = ctx.createLinearGradient(0, pad, 0, height - pad);
+      gradient.addColorStop(0, "rgba(18,128,92,0.26)");
+      gradient.addColorStop(1, "rgba(18,128,92,0)");
+
+      ctx.beginPath();
+      values.forEach((v, i) => i ? ctx.lineTo(x(i), y(v)) : ctx.moveTo(x(i), y(v)));
+      ctx.lineTo(width - pad, height - pad);
+      ctx.lineTo(pad, height - pad);
+      ctx.closePath();
+      ctx.fillStyle = gradient;
+      ctx.fill();
+
+      ctx.beginPath();
+      values.forEach((v, i) => i ? ctx.lineTo(x(i), y(v)) : ctx.moveTo(x(i), y(v)));
+      ctx.strokeStyle = "#12805c";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      const zeroY = y(0);
+      ctx.setLineDash([5, 6]);
+      ctx.strokeStyle = "#b9c2b8";
+      ctx.beginPath();
+      ctx.moveTo(pad, zeroY);
+      ctx.lineTo(width - pad, zeroY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = "#68736b";
+      ctx.font = "12px system-ui";
+      const startLabel = data.equityStartLabel || "09:30";
+      const endLabel = data.equityEndLabel || "12:00";
+      ctx.fillText(startLabel, pad, height - 10);
+      ctx.fillText(endLabel, width - pad - Math.min(72, endLabel.length * 7), height - 10);
+      const lastValue = values[values.length - 1];
+      const lastLabel = data.equityValueLabel || money(lastValue);
+      ctx.fillText(lastLabel, width - pad - Math.min(74, lastLabel.length * 7), y(lastValue) - 10);
+
+      ctx.fillStyle = "#12805c";
+      ctx.beginPath();
+      ctx.arc(x(values.length - 1), y(lastValue), 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawCandlestick() {
+      const canvas = document.getElementById("candleChart");
+      if (!canvas) return;
+      const { ctx, width, height } = setupCanvas(canvas);
+      const candles = data.candles;
+      const pad = { top: 22, right: 58, bottom: 44, left: 42 };
+      const volumeHeight = 64;
+      const priceBottom = height - pad.bottom - volumeHeight - 16;
+      const highs = candles.map(candle => candle[2]);
+      const lows = candles.map(candle => candle[3]);
+      const volumes = candles.map(candle => candle[5]);
+      const min = Math.min(...lows) - 0.35;
+      const max = Math.max(...highs) + 0.35;
+      const maxVolume = Math.max(...volumes);
+      const plotWidth = width - pad.left - pad.right;
+      const candleGap = plotWidth / candles.length;
+      const bodyWidth = Math.max(5, Math.min(15, candleGap * 0.55));
+      const y = price => priceBottom - ((price - min) / (max - min)) * (priceBottom - pad.top);
+      const volY = volume => height - pad.bottom - (volume / maxVolume) * volumeHeight;
+      const x = index => pad.left + candleGap * index + candleGap / 2;
+
+      ctx.clearRect(0, 0, width, height);
+      drawGrid(ctx, width - pad.right + 12, priceBottom + 2, pad.left);
+
+      ctx.strokeStyle = "#e3e8e2";
+      ctx.beginPath();
+      ctx.moveTo(pad.left, priceBottom + 14);
+      ctx.lineTo(width - pad.right + 12, priceBottom + 14);
+      ctx.stroke();
+
+      const vwap = [];
+      let pv = 0;
+      let totalVolume = 0;
+      candles.forEach(([, open, high, low, close, volume]) => {
+        const typical = (high + low + close) / 3;
+        pv += typical * volume;
+        totalVolume += volume;
+        vwap.push(pv / totalVolume);
+      });
+
+      candles.forEach((candle, index) => {
+        const [time, open, high, low, close, volume] = candle;
+        const cx = x(index);
+        const rising = close >= open;
+        const color = rising ? "#12805c" : "#c43d3d";
+        const top = y(Math.max(open, close));
+        const bottom = y(Math.min(open, close));
+        const bodyHeight = Math.max(2, bottom - top);
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cx, y(high));
+        ctx.lineTo(cx, y(low));
+        ctx.stroke();
+
+        ctx.fillStyle = color;
+        ctx.fillRect(cx - bodyWidth / 2, top, bodyWidth, bodyHeight);
+
+        ctx.globalAlpha = 0.28;
+        ctx.fillRect(cx - bodyWidth / 2, volY(volume), bodyWidth, height - pad.bottom - volY(volume));
+        ctx.globalAlpha = 1;
+
+        if (index % 6 === 0 || index === candles.length - 1) {
+          ctx.fillStyle = "#68736b";
+          ctx.font = "11px system-ui";
+          ctx.fillText(time, cx - 14, height - 14);
+        }
+      });
+
+      ctx.beginPath();
+      vwap.forEach((value, index) => index ? ctx.lineTo(x(index), y(value)) : ctx.moveTo(x(index), y(value)));
+      ctx.strokeStyle = "#2563a9";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      const levels = [
+        ["Entry 175.44", 175.44, "#2563a9"],
+        ["Stop 172.80", 172.80, "#c43d3d"],
+        ["Target 179.60", 179.60, "#12805c"]
+      ];
+      levels.forEach(([label, price, color]) => {
+        const ly = y(price);
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, ly);
+        ctx.lineTo(width - pad.right + 12, ly);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = color;
+        ctx.font = "11px system-ui";
+        ctx.fillText(label, width - pad.right + 16, ly + 4);
+      });
+
+      ctx.fillStyle = "#68736b";
+      ctx.font = "11px system-ui";
+      for (let i = 0; i <= 4; i++) {
+        const price = min + ((max - min) / 4) * i;
+        ctx.fillText(price.toFixed(2), width - pad.right + 16, y(price) + 4);
+      }
+      ctx.fillText("Volume", pad.left, priceBottom + 34);
+      ctx.fillStyle = "#2563a9";
+      ctx.fillText("VWAP", pad.left + 58, priceBottom + 34);
+    }
+
+    function drawBarChart(canvasId, items, options = {}) {
+      const canvas = document.getElementById(canvasId);
+      const { ctx, width, height } = setupCanvas(canvas);
+      const pad = 30;
+      const labelPad = 78;
+      const max = Math.max(...items.map(item => Math.abs(item[1]))) * 1.2;
+      const barH = Math.max(16, (height - pad * 2) / items.length - 9);
+
+      ctx.clearRect(0, 0, width, height);
+      ctx.font = "12px system-ui";
+      items.forEach(([label, value], i) => {
+        const y = pad + i * ((height - pad * 2) / items.length) + 4;
+        const usable = width - labelPad - pad;
+        const w = Math.abs(value) / max * usable;
+        const positive = value >= 0;
+        ctx.fillStyle = "#68736b";
+        ctx.fillText(label, pad, y + barH - 3);
+        ctx.fillStyle = positive ? (options.blue ? "#2563a9" : "#12805c") : "#c43d3d";
+        ctx.fillRect(labelPad, y, w, barH);
+        ctx.fillStyle = "#17211b";
+        const suffix = options.percent ? `${value}%` : money(value);
+        ctx.fillText(suffix, Math.min(labelPad + w + 8, width - pad - 54), y + barH - 3);
+      });
+    }
+
+    function renderCharts() {
+      drawEquity();
+      drawCandlestick();
+      drawBarChart("sectorChart", data.sectors, { percent: true, blue: true });
+      drawBarChart("strategyChart", data.strategies);
+    }
+
+    function formatCompactMoney(value) {
+      const abs = Math.abs(value || 0);
+      const sign = value < 0 ? "-" : "";
+      if (abs >= 1000000) return `${sign}$${(abs / 1000000).toFixed(2)}M`;
+      if (abs >= 1000) return `${sign}$${(abs / 1000).toFixed(1)}K`;
+      return `${sign}$${abs.toFixed(2)}`;
+    }
+
+    function formatDateLabel(value) {
+      if (!value) return "";
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return String(value).slice(0, 10);
+      return date.toLocaleDateString(undefined, { month: "short", day: "2-digit", year: "2-digit" });
+    }
+
+    function sampleSeries(rows, maxPoints = 420) {
+      if (!Array.isArray(rows) || rows.length <= maxPoints) return rows || [];
+      const step = Math.ceil(rows.length / maxPoints);
+      return rows.filter((_, index) => index % step === 0 || index === rows.length - 1);
+    }
+
+    function groupTradesByTag(trades) {
+      const map = new Map();
+      trades.forEach(trade => {
+        const tag = trade.Tag || "No tag";
+        if (!map.has(tag)) map.set(tag, { tag, trades: 0, pnl: 0, wins: 0, losses: 0, best: -Infinity, worst: Infinity });
+        const item = map.get(tag);
+        const pnl = Number(trade.PnL || 0);
+        item.trades += 1;
+        item.pnl += pnl;
+        item.wins += pnl > 0 ? 1 : 0;
+        item.losses += pnl <= 0 ? 1 : 0;
+        item.best = Math.max(item.best, pnl);
+        item.worst = Math.min(item.worst, pnl);
+      });
+      return [...map.values()].sort((a, b) => b.pnl - a.pnl);
+    }
+
+    function applyResultJson(result) {
+      const summary = result.summary || {};
+      const trades = result.trades || [];
+      const equityRows = result.equity_curve || [];
+      const sampledEquity = sampleSeries(equityRows);
+      const totalTrades = trades.length || Number(summary["# Trades"] || 0);
+      const winners = trades.filter(trade => Number(trade.PnL || 0) > 0);
+      const losers = trades.filter(trade => Number(trade.PnL || 0) <= 0);
+      const totalPnl = trades.reduce((sum, trade) => sum + Number(trade.PnL || 0), 0);
+      const avgPnl = totalTrades ? totalPnl / totalTrades : 0;
+      const tagStats = groupTradesByTag(trades);
+      const finalEquity = Number(summary["Equity Final [$]"] || sampledEquity[sampledEquity.length - 1]?.Equity || 0);
+      const peakEquity = Number(summary["Equity Peak [$]"] || finalEquity);
+      const maxDrawdown = Number(summary["Max. Drawdown [%]"] || 0);
+      const exposure = Number(summary["Exposure Time [%]"] || 0);
+      const commissions = Number(summary["Commissions [$]"] || 0);
+      const returnPct = Number(summary["Return [%]"] || 0);
+      const winRate = Number(summary["Win Rate [%]"] || 0);
+      const sharpe = Number(summary["Sharpe Ratio"] || 0);
+      const profitFactor = Number(summary["Profit Factor"] || 0);
+
+      data.equity = sampledEquity.map(row => Number(row.Equity || 0));
+      data.equityStartLabel = formatDateLabel(equityRows[0]?.Date || summary.Start);
+      data.equityEndLabel = formatDateLabel(equityRows[equityRows.length - 1]?.Date || summary.End);
+      data.equityValueLabel = formatCompactMoney(finalEquity);
+
+      data.kpis = [
+        { label: "Final Equity", value: formatCompactMoney(finalEquity), delta: `${returnPct.toFixed(2)}% return`, trend: returnPct >= 0 ? "up" : "down", bars: [12, 14, 13, 18, 21, 20, 24, 28, 32, 35] },
+        { label: "Peak Equity", value: formatCompactMoney(peakEquity), delta: `${Number(summary["CAGR [%]"] || 0).toFixed(2)}% CAGR`, trend: "up", bars: [9, 12, 16, 18, 22, 24, 25, 28, 31, 34] },
+        { label: "Max Drawdown", value: `${maxDrawdown.toFixed(2)}%`, delta: summary["Max. Drawdown Duration"] || "duration n/a", trend: "down", bars: [30, 26, 24, 18, 14, 12, 10, 8, 7, 6] },
+        { label: "Trades", value: totalTrades.toLocaleString(), delta: `${winners.length}W / ${losers.length}L`, trend: "up", bars: [8, 11, 16, 13, 18, 21, 19, 23, 27, 30] },
+        { label: "Win Rate", value: `${winRate.toFixed(2)}%`, delta: `PF ${profitFactor.toFixed(2)}`, trend: winRate >= 50 ? "up" : "down", bars: [15, 16, 14, 19, 20, 18, 22, 24, 21, 25] },
+        { label: "Sharpe", value: sharpe.toFixed(2), delta: `SQN ${Number(summary.SQN || 0).toFixed(2)}`, trend: sharpe >= 1 ? "up" : "down", bars: [10, 12, 13, 17, 19, 22, 23, 26, 28, 31] }
+      ];
+
+      data.risk = [
+        ["Max DD", Math.min(100, Math.abs(maxDrawdown) * 12), Math.abs(maxDrawdown) > 10 ? "bad" : Math.abs(maxDrawdown) > 5 ? "warn" : "good"],
+        ["Exposure", Math.min(100, exposure), exposure > 60 ? "warn" : "good"],
+        ["Commission", Math.min(100, commissions / Math.max(Math.abs(totalPnl), 1) * 100), commissions > Math.abs(totalPnl) * 0.25 ? "warn" : "good"],
+        ["Volatility", Math.min(100, Number(summary["Volatility (Ann.) [%]"] || 0) * 6), "good"],
+        ["Beta", Math.min(100, Math.abs(Number(summary.Beta || 0)) * 100), "good"],
+        ["Losing trades", totalTrades ? Math.round(losers.length / totalTrades * 100) : 0, losers.length > winners.length ? "warn" : "good"]
+      ];
+
+      data.orderStats = [
+        ["Trades", totalTrades.toLocaleString()],
+        ["Winners", winners.length.toLocaleString()],
+        ["Losers", losers.length.toLocaleString()],
+        ["Avg PnL", formatCompactMoney(avgPnl)]
+      ];
+
+      data.trades = trades.slice(-12).reverse().map(trade => {
+        const pnl = Number(trade.PnL || 0);
+        return [
+          String(trade.ExitTime || trade.EntryTime || "").replace("T", " ").slice(0, 16),
+          trade.Tag ? `Tag ${trade.Tag}` : result.strategy || "Trade",
+          Number(trade.Size || 0) >= 0 ? "Buy" : "Sell",
+          Math.abs(Number(trade.Size || 0)),
+          Number(trade.ExitPrice || trade.EntryPrice || 0),
+          `${pnl >= 0 ? "+" : "-"}$${Math.abs(pnl).toFixed(2)}`,
+          trade.Duration || "Closed"
+        ];
+      });
+
+      data.watchlist = tagStats.slice(0, 8).map(item => [
+        `Tag ${item.tag}`,
+        `${item.trades} trades`,
+        `${item.wins}/${item.losses}`,
+        `${item.pnl >= 0 ? "+" : "-"}$${Math.abs(item.pnl).toFixed(2)}`,
+        item.pnl >= 0 ? "Ready" : "Wait"
+      ]);
+
+      data.sectors = [
+        ["Win rate", Number(winRate.toFixed(1))],
+        ["Exposure", Number(exposure.toFixed(1))],
+        ["Return", Number(returnPct.toFixed(1))],
+        ["Ann. return", Number(Number(summary["Return (Ann.) [%]"] || 0).toFixed(1))],
+        ["CAGR", Number(Number(summary["CAGR [%]"] || 0).toFixed(1))],
+        ["Max DD", Number(Math.abs(maxDrawdown).toFixed(1))]
+      ];
+      data.strategies = tagStats.slice(0, 6).map(item => [`Tag ${item.tag}`, item.pnl]);
+
+      data.alerts = [
+        ["Result", `${result.strategy || "Strategy"} loaded`, `Generated at ${result.generated_at || "n/a"}. Backtest range ${summary.Start || "n/a"} to ${summary.End || "n/a"}.`],
+        ["Summary", "Performance", `Return ${returnPct.toFixed(2)}%, Sharpe ${sharpe.toFixed(2)}, Profit Factor ${profitFactor.toFixed(2)}.`],
+        ["Risk", "Drawdown", `Max drawdown ${maxDrawdown.toFixed(2)}% over ${summary["Max. Drawdown Duration"] || "n/a"}.`],
+        ["Costs", "Commissions", `Total commissions ${formatCompactMoney(commissions)} across ${totalTrades.toLocaleString()} trades.`],
+        ["Latest", "Last closed trade", trades.length ? `PnL ${formatCompactMoney(Number(trades[trades.length - 1].PnL || 0))}, duration ${trades[trades.length - 1].Duration}.` : "No trades found."]
+      ];
+
+      const monthly = new Map();
+      trades.forEach(trade => {
+        const key = String(trade.ExitTime || trade.EntryTime || "unknown").slice(0, 7);
+        monthly.set(key, (monthly.get(key) || 0) + Number(trade.PnL || 0));
+      });
+      const monthRows = [...monthly.entries()].slice(-6);
+      data.heatmapRows = monthRows.map(([month]) => month);
+      data.heatmapDays = ["PnL", "Trades", "Win", "Loss", "Best", "Worst", "Net"];
+      data.heatmap = monthRows.map(([month, pnl]) => {
+        const monthTrades = trades.filter(trade => String(trade.ExitTime || trade.EntryTime || "").startsWith(month));
+        const monthWins = monthTrades.filter(trade => Number(trade.PnL || 0) > 0);
+        const vals = [pnl, monthTrades.length, monthWins.length, monthTrades.length - monthWins.length, Math.max(...monthTrades.map(t => Number(t.PnL || 0)), 0), Math.min(...monthTrades.map(t => Number(t.PnL || 0)), 0), pnl];
+        return vals.map(value => Math.max(-3, Math.min(3, Math.round(value > 20 ? 3 : value > 5 ? 2 : value > 0 ? 1 : value < -20 ? -3 : value < -5 ? -2 : value < 0 ? -1 : 0))));
+      });
+
+      data.journal = tagStats.slice(0, 8).map(item => [
+        `Tag ${item.tag}`,
+        item.pnl >= 0 ? "A" : "C",
+        `${item.trades} trades, ${item.wins} wins`,
+        `${item.pnl >= 0 ? "$" : "-$"}${Math.abs(item.pnl).toFixed(2)}`,
+        `Best ${formatCompactMoney(item.best)}, worst ${formatCompactMoney(item.worst)}`
+      ]);
+
+      document.getElementById("dataSourceNote").textContent = `${result.strategy || "Strategy"} result.json loaded: ${totalTrades.toLocaleString()} trades, ${equityRows.length.toLocaleString()} equity points, generated ${result.generated_at || "n/a"}.`;
+    }
+
+    async function loadResultJson() {
+      try {
+        const response = await fetch("result.json", { cache: "no-store" });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const result = await response.json();
+        applyResultJson(result);
+      } catch (error) {
+        document.getElementById("dataSourceNote").textContent = `Using embedded mock data. To load result.json automatically, open this dashboard through a local web server. Fetch error: ${error.message}`;
+      }
+    }
+
+    async function init() {
+      await loadResultJson();
+      renderTicker();
+      renderKpis();
+      renderRisk();
+      renderOrderStats();
+      renderTables();
+      renderFeed();
+      renderHeatmap();
+      renderCharts();
+    }
+
+    window.addEventListener("resize", () => {
+      clearTimeout(window.__chartResize);
+      window.__chartResize = setTimeout(renderCharts, 120);
+    });
+
+    init();
+  </script>
+</body>
+</html>
