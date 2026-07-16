@@ -1,20 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 
-const MOCK_DATA = {
-  tape: [
-    ['SPY', 641.18, 0.42],
-    ['QQQ', 589.44, 0.74],
-    ['IWM', 229.08, -0.21],
-    ['NVDA', 176.21, 1.32],
-    ['TSLA', 318.85, -0.88],
-    ['AAPL', 229.51, 0.18],
-    ['AMD', 164.22, 2.04],
-    ['META', 704.1, -0.31],
-    ['ES', 6812.25, 0.36],
-    ['NQ', 24991.75, 0.58],
-  ],
-}
-
 const CANDLESTICK_SOURCE = {
   symbol: 'VN30F1M',
   resolution: '5',
@@ -35,6 +20,11 @@ const DERIVATIVES_SESSION = {
 const BACKTEST_RESULT = {
   file: '/backtest-result.json',
   buildModel: buildBacktestModel,
+}
+
+const VN30_SOURCE = {
+  url: '/api/vn30',
+  refreshMs: 60 * 1000,
 }
 
 const CANDLE_REFRESH_MS = Number(CANDLESTICK_SOURCE.resolution) * 60 * 1000
@@ -74,6 +64,62 @@ const formatCountdown = (ms) => {
   const minutes = Math.floor(totalSeconds / 60)
   const seconds = totalSeconds % 60
   return minutes + ':' + String(seconds).padStart(2, '0')
+}
+const formatStockPrice = (value) => {
+  const number = Number(value || 0)
+  return (number / 1000).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
+const formatLargeNumber = (value) => {
+  const number = Number(value || 0)
+  if (Math.abs(number) >= 1000000000) return (number / 1000000000).toFixed(1) + 'B'
+  if (Math.abs(number) >= 1000000) return (number / 1000000).toFixed(1) + 'M'
+  if (Math.abs(number) >= 1000) return (number / 1000).toFixed(1) + 'K'
+  return number.toLocaleString()
+}
+
+const normalizeVn30Stock = (item) => {
+  const price = Number(item.matchedPrice || item.expectedMatchedPrice || item.refPrice || 0)
+  const change = Number(item.priceChange ?? item.expectedPriceChange ?? 0)
+  const changePercent = Number(item.priceChangePercent ?? item.expectedPriceChangePercent ?? 0)
+  const volume = Number(item.nmTotalTradedQty || item.stockVol || 0)
+  const value = Number(item.nmTotalTradedValue || 0)
+
+  return {
+    symbol: item.stockSymbol,
+    price,
+    change,
+    changePercent,
+    volume,
+    value,
+    refPrice: Number(item.refPrice || item.priorClosePrice || 0),
+    high: Number(item.highest || 0),
+    low: Number(item.lowest || 0),
+  }
+}
+
+const buildVn30MarketModel = (stocks) => {
+  const rows = stocks.map(normalizeVn30Stock).filter((item) => item.symbol)
+  const totalValue = rows.reduce((sum, item) => sum + item.value, 0)
+  const totalVolume = rows.reduce((sum, item) => sum + item.volume, 0)
+  const advancers = rows.filter((item) => item.changePercent > 0).length
+  const decliners = rows.filter((item) => item.changePercent < 0).length
+  const unchanged = rows.length - advancers - decliners
+  const weightedChange = totalValue
+    ? rows.reduce((sum, item) => sum + item.changePercent * item.value, 0) / totalValue
+    : 0
+  const maxValue = Math.max(...rows.map((item) => item.value), 1)
+
+  return {
+    rows: rows.sort((a, b) => Math.abs(b.changePercent) - Math.abs(a.changePercent)),
+    totalValue,
+    totalVolume,
+    advancers,
+    decliners,
+    unchanged,
+    weightedChange,
+    maxValue,
+  }
 }
 const fmtPct = (value) => `${Number(value || 0) >= 0 ? '+' : ''}${Number(value || 0).toFixed(2)}%`
 
@@ -545,6 +591,69 @@ function DChartCandlestick({ candles, error, isLoading }) {
   )
 }
 
+function Vn30HeatmapItem({ item, maxValue }) {
+  const absChange = Math.min(Math.abs(item.changePercent), 5)
+  const alpha = 0.14 + (absChange / 5) * 0.72
+  const positive = item.changePercent > 0
+  const negative = item.changePercent < 0
+  const color = positive ? '18, 128, 92' : negative ? '196, 61, 61' : '104, 115, 107'
+  const liquidity = Math.max(0.45, Math.min(1, item.value / Math.max(maxValue, 1)))
+
+  return (
+    <article className={positive ? 'heatmap-item up' : negative ? 'heatmap-item down' : 'heatmap-item flat'} style={{ backgroundColor: `rgba(${color}, ${alpha})`, minHeight: 86 + liquidity * 54 }}>
+      <div className="heatmap-item-top">
+        <strong>{item.symbol}</strong>
+        <span>{formatStockPrice(item.price)}</span>
+      </div>
+      <div className="heatmap-item-bottom">
+        <div>
+          <span>{formatStockPrice(item.change)}</span>
+          <span>{fmtPct(item.changePercent)}</span>
+        </div>
+        <small>KL {formatLargeNumber(item.volume)}</small>
+      </div>
+    </article>
+  )
+}
+
+function Vn30MarketHeatmap({ stocks, loading, error }) {
+  const model = useMemo(() => buildVn30MarketModel(stocks), [stocks])
+
+  return (
+    <section className="data-section vn30-section" aria-labelledby="vn30-market-heading">
+      <div className="section-label">
+        <h2 id="vn30-market-heading">VN30 Market Heatmap</h2>
+        <span>{loading ? 'Loading SSI data' : error ? 'SSI data unavailable' : model.rows.length + ' symbols, refresh 60s'}</span>
+      </div>
+      <section className="panel">
+        <div className="panel-header">
+          <div>
+            <h3>VN30 Breadth and Liquidity</h3>
+            <span>Color shows price change; tile height follows traded value</span>
+          </div>
+          <span className={model.weightedChange >= 0 ? 'pill green' : 'pill red'}>{fmtPct(model.weightedChange)}</span>
+        </div>
+        <div className="panel-body">
+          {error ? <div className="chart-state"><strong>Unable to load VN30</strong><span>{error}</span></div> : null}
+          {!error && (
+            <>
+              <div className="market-breadth">
+                <div><span>Advancers</span><strong>{model.advancers}</strong></div>
+                <div><span>Decliners</span><strong>{model.decliners}</strong></div>
+                <div><span>Unchanged</span><strong>{model.unchanged}</strong></div>
+                <div><span>Total value</span><strong>{formatLargeNumber(model.totalValue)}</strong></div>
+                <div><span>Total volume</span><strong>{formatLargeNumber(model.totalVolume)}</strong></div>
+              </div>
+              <div className="vn30-heatmap">
+                {model.rows.map((item) => <Vn30HeatmapItem item={item} key={item.symbol} maxValue={model.maxValue} />)}
+              </div>
+            </>
+          )}
+        </div>
+      </section>
+    </section>
+  )
+}
 function RiskList({ rows }) {
   return (
     <div className="risk-list">
@@ -658,6 +767,9 @@ function Dashboard() {
   const [candlesLoading, setCandlesLoading] = useState(true)
   const [clock, setClock] = useState(() => new Date())
   const [nextCandleRefreshInMs, setNextCandleRefreshInMs] = useState(() => getMsUntilNextCandleRefresh())
+  const [vn30Stocks, setVn30Stocks] = useState([])
+  const [vn30Loading, setVn30Loading] = useState(true)
+  const [vn30Error, setVn30Error] = useState('')
 
   useEffect(() => {
     let ignore = false
@@ -724,7 +836,41 @@ function Dashboard() {
     return () => window.clearInterval(interval)
   }, [])
 
+  useEffect(() => {
+    let ignore = false
+    let intervalId
+
+    const loadVn30 = () => {
+      fetch(VN30_SOURCE.url, { cache: 'no-store' })
+        .then((response) => {
+          if (!response.ok) throw new Error('HTTP ' + response.status)
+          return response.json()
+        })
+        .then((payload) => {
+          if (!ignore) {
+            setVn30Stocks(Array.isArray(payload.data) ? payload.data : [])
+            setVn30Error('')
+          }
+        })
+        .catch((error) => {
+          if (!ignore) setVn30Error(error.message)
+        })
+        .finally(() => {
+          if (!ignore) setVn30Loading(false)
+        })
+    }
+
+    loadVn30()
+    intervalId = window.setInterval(loadVn30, VN30_SOURCE.refreshMs)
+
+    return () => {
+      ignore = true
+      window.clearInterval(intervalId)
+    }
+  }, [])
+
   const model = useMemo(() => BACKTEST_RESULT.buildModel(resultData || {}), [resultData])
+  const vn30TapeRows = useMemo(() => buildVn30MarketModel(vn30Stocks).rows, [vn30Stocks])
 
   if (!resultData && !loadError) {
     return (
@@ -800,20 +946,26 @@ function Dashboard() {
           </div>
         </header>
 
-        <section className="data-section mock-section" aria-labelledby="mock-data-heading">
+        <section className="data-section market-data-section" aria-labelledby="market-data-heading">
           <div className="section-label">
-            <h2 id="mock-data-heading">Mock Data</h2>
-            <span>Market tape</span>
+            <h2 id="market-data-heading">Market Data</h2>
+            <span>{vn30Loading ? 'Loading VN30 tape' : vn30Error ? 'VN30 tape unavailable' : vn30TapeRows.length + ' VN30 symbols'}</span>
           </div>
-          <div className="ticker" aria-label="Market tape">
+          <div className="ticker" aria-label="VN30 market tape">
             <div className="ticker-track">
-              {[...MOCK_DATA.tape, ...MOCK_DATA.tape].map(([symbol, price, change], index) => (
-                <span className="ticker-item" key={`${symbol}-${index}`}>
-                  <b>{symbol}</b>
-                  <span>{price.toFixed(2)}</span>
-                  <span className={`delta ${change >= 0 ? 'up' : 'down'}`}>{fmtPct(change)}</span>
+              {vn30TapeRows.length ? [...vn30TapeRows, ...vn30TapeRows].map((item, index) => (
+                <span className="ticker-item" key={`${item.symbol}-${index}`}>
+                  <b>{item.symbol}</b>
+                  <span>{formatStockPrice(item.price)}</span>
+                  <span className={`delta ${item.changePercent >= 0 ? 'up' : 'down'}`}>{formatStockPrice(item.change)} / {fmtPct(item.changePercent)}</span>
+                  <span>KL {formatLargeNumber(item.volume)}</span>
                 </span>
-              ))}
+              )) : (
+                <span className="ticker-item">
+                  <b>VN30</b>
+                  <span>{vn30Loading ? 'Loading SSI data' : vn30Error || 'No symbols'}</span>
+                </span>
+              )}
             </div>
           </div>
 
@@ -839,6 +991,8 @@ function Dashboard() {
           </section>
 
         </section>
+
+        <Vn30MarketHeatmap error={vn30Error} loading={vn30Loading} stocks={vn30Stocks} />
 
         <section className="data-section backtest-section" aria-labelledby="backtest-result-heading">
           <div className="section-label">
